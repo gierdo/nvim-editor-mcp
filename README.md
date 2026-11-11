@@ -7,6 +7,77 @@ notifications) as [Model Context Protocol](https://modelcontextprotocol.io/)
 tools, so AI agents can drive your editor — whether spawned directly from
 Neovim or orchestrated alongside Neovim in a **Herdr** workspace.
 
+## Pi Agent Extension & Package
+
+This repository is also a native [Pi Agent](https://pi.dev) package and extension.
+
+### Installation in Pi
+
+You can install the extension either globally (available across all sessions) or locally for a single project.
+
+#### 1. Install Locally (from this directory)
+
+- **Global install** (persists in `~/.pi/agent/settings.json`, available in all projects):
+  ```sh
+  pi install ./
+  ```
+- **Project-level install** (persists in `.pi/settings.json` for current project only):
+  ```sh
+  pi install -l ./
+  ```
+- **Try for one session without installing**:
+  ```sh
+  pi -e ./extensions/index.ts
+  ```
+
+#### 2. Install from Git Remote
+
+- **Global install from GitHub**:
+  ```sh
+  pi install git:github.com/gierdo/nvim-editor-mcp
+  ```
+- **Install a specific branch, tag, or release**:
+  ```sh
+  pi install git:github.com/gierdo/nvim-editor-mcp@v0.1.2
+  ```
+- **Project-level install from Git**:
+  ```sh
+  pi install -l git:github.com/gierdo/nvim-editor-mcp
+  ```
+
+#### Managing the Package
+
+- Inspect installed packages: `pi list`
+- Update all git/npm packages: `pi update --extensions`
+- Remove the package: `pi remove git:github.com/gierdo/nvim-editor-mcp` (or `pi remove ./`)
+
+### Extension Features
+
+The Pi extension provides a deep bi-directional bridge between Pi and Neovim:
+
+- **Zero-config MCP Server**: Auto-registers `nvim-editor-mcp` via `pi.registerMcpServer` and inherits the agent's Herdr topology.
+- **Proactive Editor Context**: Injects active buffer, cursor location (`line:col`), total lines, and modified status into `<active_editor_context>` before every agent turn.
+- **Command-Triggered Follow Edits**: Follow code changes made by Pi directly into Neovim on demand using `/follow` or `/nvim follow` (with interactive file selection via `/follow select`, history via `/follow list`, and opt-in auto-following with `/follow auto on`).
+- **Command-Triggered Quickfix Sync**: Parses compiler and test failures from `bash` runs (`pytest`, `tsc`, `cargo`, `go`, etc.) and loads them into Neovim's quickfix list (`:copen`) on demand using `/qf` or `/quickfix` (with opt-in auto-syncing via `/qf auto on`).
+- **Dirty Buffer Protection**: Checks if Neovim has unsaved buffer modifications before file edits and triggers `:wall`.
+- **Turn Notifications**: Displays a notification in Neovim (`vim.notify`) when Pi finishes an autonomous run.
+- **Status Bar Indicator**: Shows active connection status in Pi's status bar via `ctx.ui.setStatus`.
+- **Interactive Slash Commands**:
+  - `/follow` (or `/nvim follow`) - Navigate Neovim to the file and line of the latest edit made by Pi.
+  - `/follow select` - Interactively select from recent edits to open in Neovim.
+  - `/follow list` - List recent file edits made by Pi in the session.
+  - `/follow auto [on|off]` (or `/nvim autofollow`) - Toggle automatic following on edit.
+  - `/qf` (or `/quickfix`, `/nvim qf`) - Load recent test or compiler errors into Neovim quickfix list (`:copen`).
+  - `/qf list` - View parsed test/compiler errors in Pi without touching Neovim.
+  - `/qf clear` - Clear recorded error findings.
+  - `/qf auto [on|off]` (or `/nvim autoqf`) - Toggle automatic quickfix syncing on failure.
+  - `/nvim status` - Inspect attached socket, active file, cursor position, auto-follow status, and open buffers.
+  - `/nvim select` - Interactive instance switcher modal (`ctx.ui.select`).
+  - `/nvim open <path> [line]` - Open a file at a specific line in Neovim.
+  - `/nvim diags [path]` - Fetch and display LSP diagnostics in Pi.
+  - `/nvim lua <expr>` - Evaluate arbitrary Lua expressions.
+- **Rich Tool Renderers**: Formats `mcp__nvim-editor-mcp__*` tools with color-coded diagnostic tables and status badges in Pi's terminal UI.
+
 ## Installation
 
 Requires [uv](https://docs.astral.sh/uv/) and Python ≥ 3.11.
@@ -144,14 +215,22 @@ uv run ty check
 
 ### Tests
 
+Python tests:
 ```sh
 uv run pytest
+```
+
+Pi extension tests:
+```sh
+npm test
+# or
+npm run typecheck && npm test
 ```
 
 ### All checks (CI-style)
 
 ```sh
-uv run ruff check . && uv run ruff format --check . && uv run ty check && uv run pytest
+uv run ruff check . && uv run ruff format --check . && uv run ty check && uv run pytest && npm run typecheck && npm test
 ```
 
 ## License
