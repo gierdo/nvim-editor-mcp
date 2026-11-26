@@ -190,6 +190,35 @@ working directory**:
 }
 ```
 
+## Agent Skills (examples, not installed)
+
+There is no DAP tool, no test tool, no LSP tool. The server exposes eight generic
+editor operations, and `nvim_exec_lua` reaches the entire Neovim plugin API -
+which means the interesting part of using it from an agent is knowing what is
+async, what opens a prompt and hangs the call, and what breaks the human's
+editor. Two [Agent Skills](https://agentskills.io) document that, and are kept in
+this repo as reference material:
+
+| Skill | Covers |
+|---|---|
+| [`docs/skills/nvim-bridge`](docs/skills/README.md) | Rules that apply to any plugin over the bridge: attach and orient, JSON-safe return values, `coroutine` + `vim.wait` to make async calls synchronous, avoiding prompts that block the RPC handler, layout save/restore, callback hygiene, error recovery (`EOF` wedge, `v:null`, mixed tables). Ships `scripts/bridge.lua`: `env`, `await`, `cb`, `settle`, `text`, `load`, `ui_inventory`, `buf_dump`, `layout_save`/`layout_restore`, `safe`, `assess`. |
+| [`docs/skills/nvim-dap`](docs/skills/nvim-dap/SKILL.md) | A complete per-plugin skill built on the above: drive a live `nvim-dap` session - preflight adapters, set and verify breakpoints, launch with an explicit config, inspect frames/variables, step, capture `event_output` - leaving the session visible and interactive for the human. Ships `scripts/agent_dap.lua`, a synchronous control surface. |
+
+They are **documentation only**: `package.json` declares `pi.extensions` and no
+`pi.skills`, so `pi install git:...` does not load them. To use one, copy its
+directory into your harness's skill root (`~/.pi/agent/skills/` for Pi, a
+`.claude/skills/` or `.agents/skills/` directory elsewhere) and reload. Paths in
+the skills are relative to the skill directory, never absolute.
+
+Note before reading `nvim-dap` as gospel: it was written against one specific
+plugin stack and records what was observed there. Which adapters happen to be
+registered, a double-bound `<leader>dbl`, config values set versus defaulted -
+those are examples of facts to re-derive on your own machine, and each skill
+includes the detection step (`preflight`, the prompt-scan, `Bridge.env()`) that
+produced them. See
+[`docs/skills/README.md`](docs/skills/README.md) for provenance, the drift-check
+command, and how to refresh the copies.
+
 ## Development
 
 ### Setup
